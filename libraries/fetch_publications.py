@@ -51,27 +51,56 @@ def add_highlight_keyword(entry, author_name="Payá, Carlos", extra_keyword=None
 
     # Handle keywords field
     if extra_keyword:
-        def append_keyword(m):
-            existing = m.group(2).strip()
-            keywords = [k.strip() for k in existing.split(',') if k.strip()]
-            if extra_keyword not in keywords:
-                keywords.append(extra_keyword)
-            return m.group(1) + ', '.join(keywords)
-        if re.search(r'keywords?\s*=', entry, re.IGNORECASE):
-            entry = re.sub(
-                r'(keywords?\s*=\s*[{"])([^}"]*)',
-                append_keyword,
-                entry,
-                flags=re.IGNORECASE
-            )
-        else:
-            entry = re.sub(
-                r'(\n})\s*$',
-                f',\n\tkeywords = {{{extra_keyword}}}\n}}',
-                entry,
-                count=1
-            )
+        entry = add_keyword(entry, extra_keyword)
     return entry
+
+def add_keyword(entry, keyword):
+    """Append keyword to the entry's keywords field (creating it if needed)."""
+    def append_keyword(m):
+        existing = m.group(2).strip()
+        keywords = [k.strip() for k in existing.split(',') if k.strip()]
+        if keyword not in keywords:
+            keywords.append(keyword)
+        return m.group(1) + ', '.join(keywords)
+    if re.search(r'keywords?\s*=', entry, re.IGNORECASE):
+        return re.sub(
+            r'(keywords?\s*=\s*[{"])([^}"]*)',
+            append_keyword,
+            entry,
+            flags=re.IGNORECASE
+        )
+    return re.sub(
+        r'(\n})\s*$',
+        f',\n\tkeywords = {{{keyword}}}\n}}',
+        entry,
+        count=1
+    )
+
+
+def load_editors_suggestion():
+    """
+    APS Editors' Suggestion papers, given as a comma-separated list of DOIs
+    and/or arXiv IDs in the EDITORS_SUGGESTION environment variable (the
+    website workflow fills it from `editors_suggestion` in _config.yml).
+    """
+    raw = os.environ.get('EDITORS_SUGGESTION', '')
+    return {k.strip().lower() for k in raw.split(',') if k.strip()}
+
+
+def add_editors_suggestion_keyword(entry, es_keys):
+    """Tag entries whose DOI or arXiv eprint is in es_keys with 'editorssuggestion'."""
+    if not es_keys:
+        return entry
+    ids = []
+    for field in ('doi', 'eprint'):
+        m = re.search(rf'\b{field}\s*=\s*[{{"]([^}}"]+)[}}"]', entry, re.IGNORECASE)
+        if m:
+            ids.append(m.group(1).strip().lower())
+    if any(i in es_keys for i in ids):
+        print(f"Marked as Editors' Suggestion: {ids}")
+        return add_keyword(entry, 'editorssuggestion')
+    return entry
+
 
 def fix_misc_note(entry):
     # For @misc entries, keep only the first "arXiv:..." element in the note field
@@ -302,6 +331,7 @@ if __name__ == "__main__":
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         arxiv_js = os.path.join(base_dir, 'js', 'publications.js')
     arxiv_mapping = load_arxiv_mapping(arxiv_js)
+    es_keys = load_editors_suggestion()
     doi_map, _ = arxiv_mapping
     if doi_map:
         print(f"Loaded {len(doi_map)} DOI→arXiv mappings from {arxiv_js}")
@@ -322,11 +352,14 @@ if __name__ == "__main__":
             entry = add_highlight_keyword(entry, author_name=author_name, extra_keyword="journal")
             entry = fetch_citation_metrics(entry)
             entry = add_eprint_field(entry, arxiv_mapping)
+            entry = add_editors_suggestion_keyword(entry, es_keys)
             all_entries.append(entry)
         elif entry.startswith('@misc'):
             entry = fix_misc_note(entry)
             entry = add_misc_eprint_fields(entry)
-            all_entries.append(add_highlight_keyword(entry, author_name=author_name, extra_keyword="preprint"))
+            entry = add_highlight_keyword(entry, author_name=author_name, extra_keyword="preprint")
+            entry = add_editors_suggestion_keyword(entry, es_keys)
+            all_entries.append(entry)
         else:
             all_entries.append(entry)
 
