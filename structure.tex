@@ -31,8 +31,7 @@
 \definecolor{my_blue_dark}{RGB}{0, 70, 140}
 \definecolor{my_green_d}{RGB}{0, 132, 61}
 \definecolor{my_red_d}{RGB}{175, 7, 31}
-\definecolor{aps_blue}{RGB}{0, 83, 139}   % APS brand blue (Editors' Suggestion tag)
-\usepackage{graphicx} % APS logo in the Editors' Suggestion tag
+\usepackage{graphicx} % Logos in paper-label tags (e.g. APS Editors' Suggestion)
 
 \usepackage[unicode=true, colorlinks=true, citecolor=black, urlcolor=black, linkcolor=black]{hyperref}
 \setcounter{secnumdepth}{0} % Suppress section numbering
@@ -328,14 +327,11 @@
 
 
 
-% APS Editors' Suggestion tag, printed for entries with keyword=editorssuggestion
-% (added by libraries/fetch_publications.py from the website's editors_suggestion list)
-\newcommand{\editorstag}{%
-  \ifkeyword{editorssuggestion}
-    {\quad\mbox{\raisebox{-0.2ex}{\includegraphics[height=1.9ex]{images/aps-logo.pdf}}%
-      \,\textcolor{aps_blue}{\roboto\bfseries\footnotesize Editors' Suggestion}}}%
-    {}%
-}
+% Paper-label tags (external recognitions such as APS Editors' Suggestion),
+% printed after each publication. \paperlabels is generated into
+% database/labels.tex by libraries/fetch_publications.py from the labels marked
+% `cv: true` in the website's _data/paper_labels.yml.
+\InputIfFileExists{database/labels.tex}{}{\newcommand{\paperlabels}{}}
 
 \DeclareBibliographyDriver{article}{%
   % Row 1: title
@@ -368,7 +364,7 @@
        }%
      }%
     }%
-  \editorstag
+  \paperlabels
   % Row 4: citation count
   \iffieldundef{citations}
     {}
@@ -400,7 +396,7 @@
         \iffieldundef{eprintyear}{}{\space(\thefield{eprintyear})}%
       }%
     }}%
-  \editorstag
+  \paperlabels
   \finentry
 }
 
