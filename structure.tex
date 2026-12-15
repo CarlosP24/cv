@@ -24,6 +24,8 @@
 
 \usepackage{fontspec}                  % OpenType font loading for LuaLaTeX (must come first)
 \usepackage{erewhon}                   % Main serif + math font (Utopia-based, matches thesis)
+\usepackage{newunicodechar}
+\newunicodechar{ė}{\.e}               % Erewhon has no ė glyph: without this, "Vaitiekėnas" loses the letter
 \newfontfamily\roboto[BoldFont={Roboto-Bold.otf}]{Roboto-Regular.otf} % Sans-serif for headings
 
 \usepackage{xcolor} % Required for custom colors
@@ -441,19 +443,24 @@
     {}%
   \usebibmacro{finentry}}
 
-  \newbibmacro*{title+institution}{
-    \printfield{title}
-    \printtext{at}
-    \printfield{institution}
+  \newbibmacro*{title+institution}{%
+    \printfield{title}%
+    \setunit{\addspace}%
+    \printtext{at}%
+    \setunit{\addspace}%
+    \printfield{institution}%
   }
-  \newbibmacro*{agency+code+period}{
-    {\printtext[parens]{
-        \printfield{agency}
-        \setunit*{\addcomma\space}
-        \printfield{code}
-        \printtext{for the period}
-        \printfield{period}
-    }}
+  \newbibmacro*{agency+code+period}{%
+    \setunit{\addspace}%
+    \printtext[parens]{%
+        \printfield{agency}%
+        \setunit*{\addcomma\space}%
+        \printfield{code}%
+        \setunit{\addspace}%
+        \printtext{for the period}%
+        \setunit{\addspace}%
+        \printfield{period}%
+    }%
   \newunit}
 
 \newbibmacro*{value_macro}{
@@ -463,7 +470,7 @@
     }
     {}
     {
-    \printtext{Ammount:}
+    \printtext{Amount:}
     \printfield{value}
     }
   }
